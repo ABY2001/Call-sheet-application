@@ -1,0 +1,331 @@
+<div class="sheet-shell">
+  <!-- Top Bar -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-badge">CALL SHEET</span>
+      <span class="brand-sub">Production Day Schedule</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="editMode.set(!editMode())"
+      >
+        {{ editMode() ? 'Phone View' : 'Edit Sheet' }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="copyShareLink()">
+        Share Link
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="downloadTxt()">
+        Download .txt
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="printSheet()">
+        Print / PDF
+      </button>
+      <button type="button" class="btn btn-ghost" (click)="createBlankSheet()">
+        + New
+      </button>
+    </div>
+  </header>
+
+  @if (toast()) {
+    <div class="toast no-print" role="status">{{ toast() }}</div>
+  }
+
+  @if (error()) {
+    <div class="alert no-print" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="alert-close" (click)="error.set(null)">×</button>
+    </div>
+  }
+
+  @if (isSharedView() && !editMode()) {
+    <div class="shared-banner no-print">
+      <span>Viewing a shared call sheet.</span>
+      <button type="button" class="link-btn" (click)="editMode.set(true)">
+        Edit in my browser
+      </button>
+    </div>
+  }
+
+  @let s = sheet();
+  <!-- Shoot Day Summary Card -->
+  <section class="card summary-card">
+    <div class="summary-top">
+      <div>
+        <p class="eyebrow">SHOOT DAY CALL SHEET</p>
+        <h1 class="sheet-title">{{ s.title || 'Untitled Shoot' }}</h1>
+      </div>
+      <div class="call-pill">
+        <span class="call-pill-label">GENERAL CALL</span>
+        <span class="call-pill-time">{{ s.general_call_time || '--:--' }}</span>
+      </div>
+    </div>
+
+    <div class="summary-meta">
+      <div class="meta-item">
+        <span class="meta-label">DATE</span>
+        <span class="meta-value">{{ formatDate(s.shoot_date) || 'Not set' }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">LOCATION</span>
+        <span class="meta-value">{{ s.location || 'Not set' }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">SCENES / CAST</span>
+        <span class="meta-value">{{ s.scenes.length }} scenes · {{ s.cast.length }} cast</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Edit Forms -->
+  @if (editMode()) {
+    <section class="edit-grid no-print">
+      <!-- Shoot Day Details Form -->
+      <form class="card form-card" (ngSubmit)="saveHeader()">
+        <h2 class="card-heading">Shoot Day Info</h2>
+        <div class="field">
+          <label for="shoot-title">Project / Day Title</label>
+          <input
+            id="shoot-title"
+            name="headerTitle"
+            type="text"
+            [(ngModel)]="headerTitle"
+            placeholder=" Enter day title"
+          />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="shoot-date">Date</label>
+            <input
+              id="shoot-date"
+              name="headerDate"
+              type="date"
+              [(ngModel)]="headerDate"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="general-call">General Call</label>
+            <input
+              id="general-call"
+              name="headerGeneralCall"
+              type="time"
+              [(ngModel)]="headerGeneralCall"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label for="shoot-location">Location</label>
+          <input
+            id="shoot-location"
+            name="headerLocation"
+            type="text"
+            [(ngModel)]="headerLocation"
+            placeholder="Address or set name"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-primary">Save Shoot Day</button>
+      </form>
+
+      <!-- Add Scene Form -->
+      <form class="card form-card" (ngSubmit)="addScene()">
+        <h2 class="card-heading">Add Scene</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="scene-num">Scene #</label>
+            <input
+              id="scene-num"
+              name="sceneNumber"
+              type="text"
+              [(ngModel)]="sceneNumber"
+              placeholder="1A"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="scene-time">Time</label>
+            <input
+              id="scene-time"
+              name="sceneTime"
+              type="time"
+              [(ngModel)]="sceneTime"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label for="scene-desc">Short Description</label>
+          <input
+            id="scene-desc"
+            name="sceneDescription"
+            type="text"
+            [(ngModel)]="sceneDescription"
+            placeholder="Add scene description"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-primary">+ Add Scene</button>
+      </form>
+
+      <!-- Add Cast Form -->
+      <form class="card form-card" (ngSubmit)="addCast()">
+        <h2 class="card-heading">Add Cast</h2>
+        <div class="field">
+          <label for="cast-name">Actor Name</label>
+          <input
+            id="cast-name"
+            name="castName"
+            type="text"
+            [(ngModel)]="castName"
+            placeholder="Enter caste name"
+            required
+          />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cast-char">Character</label>
+            <input
+              id="cast-char"
+              name="castCharacter"
+              type="text"
+              [(ngModel)]="castCharacter"
+              placeholder="Enter character name"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="cast-time">Call Time</label>
+            <input
+              id="cast-time"
+              name="castCallTime"
+              type="time"
+              [(ngModel)]="castCallTime"
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">+ Add Cast</button>
+      </form>
+    </section>
+
+    <!-- Quick Plain-Text Import Helper -->
+    <section class="card parser-card no-print">
+      <div class="parser-header">
+        <div>
+          <h2 class="card-heading">Quick Paste Helper</h2>
+          <p class="muted-text">
+            Paste plain-text scenes or cast (one per line with a time) to auto-fill.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="showParser.set(!showParser())"
+        >
+          {{ showParser() ? 'Hide' : 'Paste Text' }}
+        </button>
+      </div>
+
+      @if (showParser()) {
+        <div class="parser-body">
+          <textarea
+            name="parserText"
+            rows="4"
+            [(ngModel)]="parserText"
+            placeholder="07:30 Maya Lin (Det. Sato)&#10;08:30 - Scene 1A: Exterior diner arrival&#10;Sc 2 | 10:15am | Alleyway confrontation"
+          ></textarea>
+          <div class="parser-actions">
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="!parserText.trim()"
+              (click)="parseQuickText()"
+            >
+              Parse & Add to Sheet
+            </button>
+          </div>
+          @if (parserUnparsed().length) {
+            <p class="unparsed-note">
+              Skipped lines without a recognizable time:
+              {{ parserUnparsed().join(' · ') }}
+            </p>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Chronological Call Sheet Timeline -->
+  <section class="card timeline-card">
+    <div class="timeline-header">
+      <div>
+        <h2 class="card-heading">Schedule in Time Order</h2>
+        <p class="muted-text">All calls and scenes sorted chronologically.</p>
+      </div>
+      <div class="filter-pills no-print" role="group" aria-label="Filter schedule">
+        <button
+          type="button"
+          class="pill"
+          [class.active]="filterKind() === 'all'"
+          (click)="filterKind.set('all')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="pill"
+          [class.active]="filterKind() === 'scene'"
+          (click)="filterKind.set('scene')"
+        >
+          Scenes ({{ s.scenes.length }})
+        </button>
+        <button
+          type="button"
+          class="pill"
+          [class.active]="filterKind() === 'cast'"
+          (click)="filterKind.set('cast')"
+        >
+          Cast ({{ s.cast.length }})
+        </button>
+      </div>
+    </div>
+
+    @if (filteredTimeline().length === 0) {
+      <div class="empty-timeline">No items match this filter yet.</div>
+    } @else {
+      <ol class="timeline-list">
+        @for (entry of filteredTimeline(); track entry.time + entry.title + (entry.item_id ?? '')) {
+          <li class="timeline-item" [attr.data-kind]="entry.kind">
+            <div class="time-col">
+              <span class="time-badge">{{ entry.time }}</span>
+            </div>
+            <div class="content-col">
+              <div class="item-top">
+                <span class="kind-tag" [attr.data-kind]="entry.kind">
+                  {{ entry.kind === 'general' ? 'GENERAL' : entry.kind === 'cast' ? 'CAST' : 'SCENE' }}
+                </span>
+                <strong class="item-title">{{ entry.title }}</strong>
+              </div>
+              <p class="item-sub">{{ entry.subtitle }}</p>
+            </div>
+            @if (editMode() && entry.item_id) {
+              <button
+                type="button"
+                class="remove-btn no-print"
+                title="Remove item"
+                aria-label="Remove item"
+                (click)="removeTimelineItem(entry)"
+              >
+                ×
+              </button>
+            }
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</div>
